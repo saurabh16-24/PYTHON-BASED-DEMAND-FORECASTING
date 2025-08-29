@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Data - AI Demand Forecasting{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold text-primary">
+                <i class="fas fa-upload me-2"></i>Upload Your Sales Data
+            </h2>
+            <p class="lead text-muted">Upload your CSV file to start demand forecasting and dynamic pricing analysis</p>
+        </div>
+
+        <!-- Upload Form -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-5">
+                <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                    <div class="mb-4">
+                        <label for="file" class="form-label fw-bold">Select CSV File</label>
+                        <div class="upload-area border-2 border-dashed border-primary rounded p-5 text-center" id="uploadArea">
+                            <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                            <h5>Drag & Drop your CSV file here</h5>
+                            <p class="text-muted mb-3">or click to browse</p>
+                            <input type="file" class="form-control d-none" id="file" name="file" accept=".csv" required>
+                            <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('file').click()">
+                                <i class="fas fa-folder-open me-2"></i>Choose File
+                            </button>
+                        </div>
+                        <div id="fileInfo" class="mt-3 d-none">
+                            <div class="alert alert-success d-flex align-items-center">
+                                <i class="fas fa-check-circle me-2"></i>
+                                <span id="fileName"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3">Flexible CSV Format</h5>
+                        <p class="text-muted mb-3">Our AI automatically detects and maps your CSV columns. We support various column names and formats!</p>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Required Data</th>
+                                        <th>Accepted Column Names</th>
+                                        <th>Example</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Date/Time</strong></td>
+                                        <td><code>date, time, timestamp, datetime, day, period, month, year</code></td>
+                                        <td>2024-01-15, 15/01/2024, Jan-15-2024</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Product ID</strong></td>
+                                        <td><code>product_id, productid, product, item_id, itemid, item, sku, product_code</code></td>
+                                        <td>PROD001, SKU123, Item-A</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Quantity/Sales</strong></td>
+                                        <td><code>sales_quantity, salesquantity, quantity, qty, units, volume, demand, sales, amount</code></td>
+                                        <td>25, 100, 50</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Price</strong></td>
+                                        <td><code>price, cost, unit_price, unitprice, selling_price, sellingprice, value</code></td>
+                                        <td>29.99, 50.00, 100</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3">Sample Data Formats</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <h6>Standard Format:</h6>
+                                <div class="bg-light p-3 rounded">
+                                    <pre class="mb-0 small"><code>date,product_id,sales_quantity,price
+2024-01-01,PROD001,10,29.99
+2024-01-02,PROD001,12,29.99</code></pre>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <h6>Alternative Format:</h6>
+                                <div class="bg-light p-3 rounded">
+                                    <pre class="mb-0 small"><code>timestamp,sku,qty,unit_price
+2024-01-01,SKU123,10,29.99
+2024-01-02,SKU123,12,29.99</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn" disabled>
+                            <i class="fas fa-upload me-2"></i>Upload & Analyze
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="row mt-5">
+            <div class="col-md-4 mb-4">
+                <div class="text-center">
+                    <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fas fa-shield-alt fa-2x text-primary"></i>
+                    </div>
+                    <h5>Secure Upload</h5>
+                    <p class="text-muted">Your data is processed securely and temporarily stored for analysis.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="text-center">
+                    <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fas fa-magic fa-2x text-success"></i>
+                    </div>
+                    <h5>Smart Column Detection</h5>
+                    <p class="text-muted">AI automatically detects and maps your CSV columns regardless of format.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="text-center">
+                    <div class="bg-info bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <i class="fas fa-rocket fa-2x text-info"></i>
+                    </div>
+                    <h5>Instant Analysis</h5>
+                    <p class="text-muted">Get demand forecasts and pricing recommendations immediately after upload.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.getElementById('file');
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // Drag and drop functionality
+    uploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        uploadArea.classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+    });
+
+    uploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
+    });
+
+    uploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            handleFileSelect(files[0]);
+        }
+    });
+
+    // File input change
+    fileInput.addEventListener('change', function(e) {
+        if (e.target.files.length > 0) {
+            handleFileSelect(e.target.files[0]);
+        }
+    });
+
+    function handleFileSelect(file) {
+        if (file.type === 'text/csv' || file.name.endsWith('.csv')) {
+            fileName.textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
+            fileInfo.classList.remove('d-none');
+            submitBtn.disabled = false;
+        } else {
+            alert('Please select a valid CSV file.');
+            fileInput.value = '';
+            fileInfo.classList.add('d-none');
+            submitBtn.disabled = true;
+        }
+    }
+
+    // Form submission
+    document.getElementById('uploadForm').addEventListener('submit', function(e) {
+        if (!fileInput.files.length) {
+            e.preventDefault();
+            alert('Please select a file to upload.');
+            return;
+        }
+        
+        // Show loading state
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Uploading...';
+        submitBtn.disabled = true;
+    });
+});
+</script>
+{% endblock %}

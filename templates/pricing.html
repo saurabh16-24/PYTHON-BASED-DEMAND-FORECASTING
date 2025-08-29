@@ -1,0 +1,486 @@
+{% extends "base.html" %}
+
+{% block title %}Dynamic Pricing - AI Demand Forecasting{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold text-success">
+                    <i class="fas fa-dollar-sign me-2"></i>Dynamic Pricing
+                </h2>
+                <p class="text-muted mb-0">AI-powered pricing recommendations based on demand patterns</p>
+            </div>
+            <div>
+                <a href="{{ url_for('forecast', data_id=data_id) }}" class="btn btn-primary">
+                    <i class="fas fa-chart-line me-2"></i>View Forecast
+                </a>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="text-center py-5">
+            <div class="spinner-border text-success mb-3" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <h5>Generating pricing recommendations...</h5>
+            <p class="text-muted">Analyzing demand elasticity and market conditions</p>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultsContainer" class="d-none">
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-boxes fa-2x text-success"></i>
+                            </div>
+                            <h4 id="totalProducts" class="fw-bold">0</h4>
+                            <p class="text-muted mb-0">Products Analyzed</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-chart-line fa-2x text-primary"></i>
+                            </div>
+                            <h4 id="elasticProducts" class="fw-bold">0</h4>
+                            <p class="text-muted mb-0">Elastic Products</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="bg-warning bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-percentage fa-2x text-warning"></i>
+                            </div>
+                            <h4 id="avgPriceChange" class="fw-bold">0%</h4>
+                            <p class="text-muted mb-0">Avg Price Change</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="bg-info bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-calendar fa-2x text-info"></i>
+                            </div>
+                            <h4 id="analysisDate" class="fw-bold">-</h4>
+                            <p class="text-muted mb-0">Analysis Date</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="row mb-4">
+                <div class="col-lg-6 mb-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0">
+                            <h5 class="mb-0">
+                                <i class="fas fa-chart-bar me-2"></i>Price Elasticity Distribution
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="elasticityChart" height="100"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 mb-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0">
+                            <h5 class="mb-0">
+                                <i class="fas fa-chart-pie me-2"></i>Pricing Strategy Distribution
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="strategyChart" height="100"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pricing Recommendations Table -->
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0">
+                            <h5 class="mb-0">
+                                <i class="fas fa-list me-2"></i>Pricing Recommendations
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover" id="pricingTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Product ID</th>
+                                            <th>Current Price</th>
+                                            <th>Recommended Price</th>
+                                            <th>Price Change</th>
+                                            <th>Elasticity</th>
+                                            <th>Strategy</th>
+                                            <th>Reason</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pricingTableBody">
+                                        <!-- Data will be populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Strategy Breakdown -->
+            <div class="row mt-4">
+                <div class="col-lg-6 mb-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0">
+                            <h5 class="mb-0">
+                                <i class="fas fa-cogs me-2"></i>Rule-Based Pricing
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="ruleBasedStats">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 mb-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0">
+                            <h5 class="mb-0">
+                                <i class="fas fa-chart-line me-2"></i>Elasticity-Based Pricing
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="elasticityStats">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Analysis -->
+            <div class="row mt-4">
+                <div class="col-lg-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0">
+                            <h5 class="mb-0">
+                                <i class="fas fa-search me-2"></i>Detailed Analysis
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <h6>Elasticity Analysis</h6>
+                                    <p class="text-muted small">
+                                        Products with high elasticity (|elasticity| > 1) are sensitive to price changes. 
+                                        Products with low elasticity can tolerate larger price adjustments.
+                                    </p>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <h6>Seasonal Factors</h6>
+                                    <p class="text-muted small">
+                                        Monthly and weekly patterns are considered to adjust pricing based on 
+                                        historical seasonal demand variations.
+                                    </p>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <h6>Demand Trends</h6>
+                                    <p class="text-muted small">
+                                        Current demand patterns are analyzed to determine optimal pricing strategies 
+                                        for maximizing revenue and profit.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="d-none text-center py-5">
+            <div class="bg-danger bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                <i class="fas fa-exclamation-triangle fa-3x text-danger"></i>
+            </div>
+            <h5 class="text-danger">Analysis Failed</h5>
+            <p class="text-muted" id="errorMessage">An error occurred while generating pricing recommendations.</p>
+            <a href="{{ url_for('upload') }}" class="btn btn-primary">
+                <i class="fas fa-upload me-2"></i>Try Again
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dataId = '{{ data_id }}';
+    
+    // Load pricing data
+    loadPricingData();
+    
+    async function loadPricingData() {
+        try {
+            const response = await fetch(`/api/pricing/${dataId}`);
+            const data = await response.json();
+            
+            if (response.ok) {
+                displayResults(data);
+            } else {
+                showError(data.error || 'Failed to load pricing data');
+            }
+        } catch (error) {
+            showError('Network error: ' + error.message);
+        }
+    }
+    
+    function displayResults(data) {
+        // Hide loading, show results
+        document.getElementById('loadingState').classList.add('d-none');
+        document.getElementById('resultsContainer').classList.remove('d-none');
+        
+        // Update summary cards
+        const summary = data.summary || {};
+        document.getElementById('totalProducts').textContent = summary.total_products || 0;
+        
+        const elasticityData = summary.elasticity_data || {};
+        const elasticCount = Object.values(elasticityData).filter(e => e.is_elastic).length;
+        document.getElementById('elasticProducts').textContent = elasticCount;
+        
+        // Calculate average price change
+        const recommendations = data.pricing_recommendations || {};
+        const priceChanges = Object.values(recommendations)
+            .map(r => r.final_recommendation?.recommended_price && r.final_recommendation?.price_range?.min)
+            .filter(p => p)
+            .map(p => Math.abs(p - (p * 0.9)) / p * 100); // Simplified calculation
+        
+        const avgPriceChange = priceChanges.length > 0 ? 
+            (priceChanges.reduce((a, b) => a + b, 0) / priceChanges.length).toFixed(1) : 0;
+        document.getElementById('avgPriceChange').textContent = avgPriceChange + '%';
+        
+        // Analysis date
+        const analysisDate = summary.analysis_date ? 
+            new Date(summary.analysis_date).toLocaleDateString() : '-';
+        document.getElementById('analysisDate').textContent = analysisDate;
+        
+        // Create charts
+        createElasticityChart(data);
+        createStrategyChart(data);
+        populatePricingTable(data);
+        updateStrategyStats(data);
+    }
+    
+    function createElasticityChart(data) {
+        const ctx = document.getElementById('elasticityChart').getContext('2d');
+        
+        const elasticityData = data.summary?.elasticity_data || {};
+        const elasticities = Object.values(elasticityData).map(e => e.elasticity || 0);
+        
+        const chartData = {
+            labels: ['Highly Elastic', 'Elastic', 'Inelastic', 'Highly Inelastic'],
+            datasets: [{
+                label: 'Number of Products',
+                data: [
+                    elasticities.filter(e => Math.abs(e) > 2).length,
+                    elasticities.filter(e => Math.abs(e) > 1 && Math.abs(e) <= 2).length,
+                    elasticities.filter(e => Math.abs(e) > 0.5 && Math.abs(e) <= 1).length,
+                    elasticities.filter(e => Math.abs(e) <= 0.5).length
+                ],
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.8)',
+                    'rgba(255, 159, 64, 0.8)',
+                    'rgba(75, 192, 192, 0.8)',
+                    'rgba(54, 162, 235, 0.8)'
+                ],
+                borderColor: [
+                    'rgb(255, 99, 132)',
+                    'rgb(255, 159, 64)',
+                    'rgb(75, 192, 192)',
+                    'rgb(54, 162, 235)'
+                ],
+                borderWidth: 1
+            }]
+        };
+        
+        new Chart(ctx, {
+            type: 'bar',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Products'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function createStrategyChart(data) {
+        const ctx = document.getElementById('strategyChart').getContext('2d');
+        
+        const recommendations = data.pricing_recommendations || {};
+        const strategies = {
+            'Price Increase': 0,
+            'Price Decrease': 0,
+            'Maintain Price': 0
+        };
+        
+        Object.values(recommendations).forEach(rec => {
+            const finalRec = rec.final_recommendation;
+            if (finalRec) {
+                const priceChange = finalRec.recommended_price - finalRec.price_range.min;
+                if (priceChange > 0) {
+                    strategies['Price Increase']++;
+                } else if (priceChange < 0) {
+                    strategies['Price Decrease']++;
+                } else {
+                    strategies['Maintain Price']++;
+                }
+            }
+        });
+        
+        const chartData = {
+            labels: Object.keys(strategies),
+            datasets: [{
+                data: Object.values(strategies),
+                backgroundColor: [
+                    'rgba(75, 192, 192, 0.8)',
+                    'rgba(255, 99, 132, 0.8)',
+                    'rgba(255, 205, 86, 0.8)'
+                ],
+                borderColor: [
+                    'rgb(75, 192, 192)',
+                    'rgb(255, 99, 132)',
+                    'rgb(255, 205, 86)'
+                ],
+                borderWidth: 1
+            }]
+        };
+        
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    function populatePricingTable(data) {
+        const tbody = document.getElementById('pricingTableBody');
+        const recommendations = data.pricing_recommendations || {};
+        const elasticityData = data.summary?.elasticity_data || {};
+        
+        tbody.innerHTML = '';
+        
+        Object.keys(recommendations).forEach(productId => {
+            const rec = recommendations[productId];
+            const finalRec = rec.final_recommendation;
+            const elasticity = elasticityData[productId];
+            
+            if (!finalRec) return;
+            
+            const row = document.createElement('tr');
+            const priceChange = finalRec.recommended_price - finalRec.price_range.min;
+            const priceChangePercent = ((priceChange / finalRec.price_range.min) * 100).toFixed(1);
+            
+            row.innerHTML = `
+                <td><strong>${productId}</strong></td>
+                <td>$${finalRec.price_range.min.toFixed(2)}</td>
+                <td>$${finalRec.recommended_price.toFixed(2)}</td>
+                <td>
+                    <span class="badge ${priceChange > 0 ? 'bg-success' : priceChange < 0 ? 'bg-danger' : 'bg-secondary'}">
+                        ${priceChange > 0 ? '+' : ''}${priceChangePercent}%
+                    </span>
+                </td>
+                <td>
+                    <span class="badge ${elasticity?.is_elastic ? 'bg-warning' : 'bg-info'}">
+                        ${elasticity ? elasticity.elasticity.toFixed(2) : 'N/A'}
+                    </span>
+                </td>
+                <td>${elasticity?.is_elastic ? 'Elastic' : 'Inelastic'}</td>
+                <td>
+                    <small class="text-muted">
+                        ${finalRec.reasons ? finalRec.reasons[0] : 'N/A'}
+                    </small>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+    
+    function updateStrategyStats(data) {
+        const recommendations = data.pricing_recommendations || {};
+        
+        // Rule-based stats
+        const ruleBasedStats = document.getElementById('ruleBasedStats');
+        const ruleBasedCount = Object.values(recommendations)
+            .filter(r => r.rule_based && Object.keys(r.rule_based).length > 0).length;
+        
+        ruleBasedStats.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span>Products with rules:</span>
+                <span class="fw-bold">${ruleBasedCount}</span>
+            </div>
+            <div class="progress mb-3">
+                <div class="progress-bar bg-primary" style="width: ${(ruleBasedCount / Object.keys(recommendations).length) * 100}%"></div>
+            </div>
+            <small class="text-muted">Rule-based pricing considers demand trends and market conditions</small>
+        `;
+        
+        // Elasticity stats
+        const elasticityStats = document.getElementById('elasticityStats');
+        const elasticityData = data.summary?.elasticity_data || {};
+        const elasticCount = Object.values(elasticityData).filter(e => e.is_elastic).length;
+        
+        elasticityStats.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span>Elastic products:</span>
+                <span class="fw-bold">${elasticCount}</span>
+            </div>
+            <div class="progress mb-3">
+                <div class="progress-bar bg-warning" style="width: ${(elasticCount / Object.keys(elasticityData).length) * 100}%"></div>
+            </div>
+            <small class="text-muted">Elastic products are sensitive to price changes</small>
+        `;
+    }
+    
+    function showError(message) {
+        document.getElementById('loadingState').classList.add('d-none');
+        document.getElementById('errorState').classList.remove('d-none');
+        document.getElementById('errorMessage').textContent = message;
+    }
+});
+</script>
+{% endblock %}

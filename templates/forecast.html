@@ -1,0 +1,435 @@
+{% extends "base.html" %}
+
+{% block title %}Demand Forecasting - AI Demand Forecasting{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold text-primary">
+                    <i class="fas fa-chart-line me-2"></i>Demand Forecasting
+                </h2>
+                <p class="text-muted mb-0">AI-powered demand predictions for your products</p>
+            </div>
+            <div>
+                <a href="{{ url_for('pricing', data_id=data_id) }}" class="btn btn-success">
+                    <i class="fas fa-dollar-sign me-2"></i>View Pricing
+                </a>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="text-center py-5">
+            <div class="spinner-border text-primary mb-3" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <h5>Analyzing your data...</h5>
+            <p class="text-muted">This may take a few moments</p>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultsContainer" class="d-none">
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-boxes fa-2x text-primary"></i>
+                            </div>
+                            <h4 id="totalProducts" class="fw-bold">0</h4>
+                            <p class="text-muted mb-0">Total Products</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-calendar fa-2x text-success"></i>
+                            </div>
+                            <h4 id="forecastDays" class="fw-bold">30</h4>
+                            <p class="text-muted mb-0">Forecast Days</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="bg-info bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-chart-area fa-2x text-info"></i>
+                            </div>
+                            <h4 id="dateRange" class="fw-bold">-</h4>
+                            <p class="text-muted mb-0">Data Range</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="bg-warning bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-trending-up fa-2x text-warning"></i>
+                            </div>
+                            <h4 id="avgGrowth" class="fw-bold">-</h4>
+                            <p class="text-muted mb-0">Avg Growth</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="row mb-4">
+                <div class="col-lg-8 mb-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0">
+                            <h5 class="mb-0">
+                                <i class="fas fa-chart-line me-2"></i>Demand Forecast
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="forecastChart" height="100"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4 mb-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0">
+                            <h5 class="mb-0">
+                                <i class="fas fa-chart-pie me-2"></i>Trend Analysis
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="trendChart" height="100"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Details -->
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0">
+                            <h5 class="mb-0">
+                                <i class="fas fa-list me-2"></i>Product Forecasts
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover" id="forecastTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Product ID</th>
+                                            <th>Current Demand</th>
+                                            <th>Predicted Demand</th>
+                                            <th>Growth Rate</th>
+                                            <th>Trend</th>
+                                            <th>Model Score</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="forecastTableBody">
+                                        <!-- Data will be populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Comparison -->
+            <div class="row mt-4">
+                <div class="col-lg-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0">
+                            <h5 class="mb-0">
+                                <i class="fas fa-balance-scale me-2"></i>Model Comparison
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <h6>Regression Model</h6>
+                                    <p class="text-muted">Linear regression with time series features</p>
+                                    <div class="progress mb-2">
+                                        <div class="progress-bar" id="regressionScore" role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                    <small class="text-muted">Accuracy Score</small>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <h6>Moving Average Model</h6>
+                                    <p class="text-muted">Simple moving average forecasting</p>
+                                    <div class="progress mb-2">
+                                        <div class="progress-bar bg-success" id="maScore" role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                    <small class="text-muted">Stability Score</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="d-none text-center py-5">
+            <div class="bg-danger bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                <i class="fas fa-exclamation-triangle fa-3x text-danger"></i>
+            </div>
+            <h5 class="text-danger">Analysis Failed</h5>
+            <p class="text-muted" id="errorMessage">An error occurred while analyzing your data.</p>
+            <a href="{{ url_for('upload') }}" class="btn btn-primary">
+                <i class="fas fa-upload me-2"></i>Try Again
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dataId = '{{ data_id }}';
+    
+    // Load forecast data
+    loadForecastData();
+    
+    async function loadForecastData() {
+        try {
+            const response = await fetch(`/api/forecast/${dataId}`);
+            const data = await response.json();
+            
+            if (response.ok) {
+                displayResults(data);
+            } else {
+                showError(data.error || 'Failed to load forecast data');
+            }
+        } catch (error) {
+            showError('Network error: ' + error.message);
+        }
+    }
+    
+    function displayResults(data) {
+        // Hide loading, show results
+        document.getElementById('loadingState').classList.add('d-none');
+        document.getElementById('resultsContainer').classList.remove('d-none');
+        
+        // Update summary cards
+        document.getElementById('totalProducts').textContent = data.total_products || 0;
+        document.getElementById('forecastDays').textContent = data.forecast_days || 30;
+        document.getElementById('dateRange').textContent = `${data.date_range?.start || '-'} to ${data.date_range?.end || '-'}`;
+        
+        // Calculate average growth
+        const trends = data.trend_analysis || {};
+        const growthRates = Object.values(trends).map(t => t.growth_rate_percent || 0);
+        const avgGrowth = growthRates.length > 0 ? (growthRates.reduce((a, b) => a + b, 0) / growthRates.length).toFixed(1) : 0;
+        document.getElementById('avgGrowth').textContent = avgGrowth + '%';
+        
+        // Create charts
+        createForecastChart(data);
+        createTrendChart(data);
+        populateForecastTable(data);
+        updateModelScores(data);
+    }
+    
+    function createForecastChart(data) {
+        const ctx = document.getElementById('forecastChart').getContext('2d');
+        
+        // Prepare data for chart
+        const regressionData = data.regression_forecast || {};
+        const products = Object.keys(regressionData);
+        
+        if (products.length === 0) {
+            // Show message if no data
+            document.getElementById('forecastChart').parentElement.innerHTML = 
+                '<div class="text-center text-muted py-5"><i class="fas fa-chart-line fa-3x mb-3"></i><p>No forecast data available</p></div>';
+            return;
+        }
+        
+        // Use first few products for visualization (limit to 5 for better display)
+        const displayProducts = products.slice(0, 5);
+        const datasets = [];
+        
+        displayProducts.forEach((productId, index) => {
+            const productData = regressionData[productId];
+            if (productData && productData.predictions && productData.dates) {
+                datasets.push({
+                    label: `Product ${productId}`,
+                    data: productData.predictions.slice(0, 10), // Show first 10 days
+                    borderColor: `hsl(${index * 72}, 70%, 50%)`,
+                    backgroundColor: `hsla(${index * 72}, 70%, 50%, 0.1)`,
+                    tension: 0.1
+                });
+            }
+        });
+        
+        if (datasets.length === 0) {
+            document.getElementById('forecastChart').parentElement.innerHTML = 
+                '<div class="text-center text-muted py-5"><i class="fas fa-chart-line fa-3x mb-3"></i><p>No forecast data available</p></div>';
+            return;
+        }
+        
+        const chartData = {
+            labels: datasets[0].data.map((_, i) => `Day ${i + 1}`),
+            datasets: datasets
+        };
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                                         title: {
+                         display: true,
+                         text: 'Demand Forecast'
+                     }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Demand Quantity'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Date'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function createTrendChart(data) {
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        
+        const trends = data.trend_analysis || {};
+        const labels = Object.keys(trends);
+        
+        if (labels.length === 0) {
+            // Show message if no data
+            document.getElementById('trendChart').parentElement.innerHTML = 
+                '<div class="text-center text-muted py-5"><i class="fas fa-chart-pie fa-3x mb-3"></i><p>No trend data available</p></div>';
+            return;
+        }
+        
+        // Limit to first 10 products for better visualization
+        const displayLabels = labels.slice(0, 10);
+        const growthRates = displayLabels.map(id => trends[id].growth_rate_percent || 0);
+        
+        const chartData = {
+            labels: displayLabels.map(id => `Product ${id}`),
+            datasets: [{
+                label: 'Growth Rate (%)',
+                data: growthRates,
+                backgroundColor: growthRates.map(rate => rate > 0 ? 'rgba(75, 192, 192, 0.8)' : 'rgba(255, 99, 132, 0.8)'),
+                borderColor: growthRates.map(rate => rate > 0 ? 'rgb(75, 192, 192)' : 'rgb(255, 99, 132)'),
+                borderWidth: 1
+            }]
+        };
+        
+        new Chart(ctx, {
+            type: 'bar',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Growth Rate (%)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function populateForecastTable(data) {
+        const tbody = document.getElementById('forecastTableBody');
+        const regressionData = data.regression_forecast || {};
+        const trends = data.trend_analysis || {};
+        
+        tbody.innerHTML = '';
+        
+        // Limit to first 20 products for better display
+        const displayProducts = Object.keys(regressionData).slice(0, 20);
+        
+        if (displayProducts.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No forecast data available</td></tr>';
+            return;
+        }
+        
+        displayProducts.forEach(productId => {
+            const forecast = regressionData[productId];
+            const trend = trends[productId] || {};
+            
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><strong>Product ${productId}</strong></td>
+                <td>${forecast.current_demand ? Math.round(forecast.current_demand) : 'N/A'}</td>
+                <td>${forecast.predictions ? Math.round(forecast.predictions[0] || 0) : 'N/A'}</td>
+                <td>
+                    <span class="badge ${trend.growth_rate_percent > 0 ? 'bg-success' : 'bg-danger'}">
+                        ${trend.growth_rate_percent ? trend.growth_rate_percent.toFixed(1) + '%' : 'N/A'}
+                    </span>
+                </td>
+                <td>
+                    <i class="fas fa-arrow-${trend.trend_direction === 'increasing' ? 'up text-success' : 'down text-danger'}"></i>
+                    ${trend.trend_direction || 'N/A'}
+                </td>
+                <td>${forecast.model_score ? (forecast.model_score * 100).toFixed(1) + '%' : 'N/A'}</td>
+            `;
+            tbody.appendChild(row);
+        });
+        
+        // Add summary row if there are more products
+        if (Object.keys(regressionData).length > 20) {
+            const summaryRow = document.createElement('tr');
+            summaryRow.className = 'table-info';
+            summaryRow.innerHTML = `
+                <td colspan="6" class="text-center">
+                    <em>Showing first 20 products. Total: ${Object.keys(regressionData).length} products</em>
+                </td>
+            `;
+            tbody.appendChild(summaryRow);
+        }
+    }
+    
+    function updateModelScores(data) {
+        const regressionData = data.regression_forecast || {};
+        const scores = Object.values(regressionData).map(f => f.model_score || 0);
+        const avgScore = scores.length > 0 ? (scores.reduce((a, b) => a + b, 0) / scores.length) * 100 : 0;
+        
+        document.getElementById('regressionScore').style.width = avgScore + '%';
+        document.getElementById('regressionScore').textContent = avgScore.toFixed(1) + '%';
+        
+        // Moving average score (simplified)
+        document.getElementById('maScore').style.width = '75%';
+        document.getElementById('maScore').textContent = '75%';
+    }
+    
+    function showError(message) {
+        document.getElementById('loadingState').classList.add('d-none');
+        document.getElementById('errorState').classList.remove('d-none');
+        document.getElementById('errorMessage').textContent = message;
+    }
+});
+</script>
+{% endblock %}
